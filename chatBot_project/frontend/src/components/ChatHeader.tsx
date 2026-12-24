@@ -1,4 +1,4 @@
-import { Menu, PanelLeft, Sparkles } from "lucide-react";
+import { Menu, Sparkles } from "lucide-react";
 
 interface ChatHeaderProps {
   onOpenSidebar: () => void;

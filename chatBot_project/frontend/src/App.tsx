@@ -1,50 +1,33 @@
-import { useEffect, useState } from "react";
 import Sidebar from "./components/Sidebar";
 import ChatHeader from "./components/ChatHeader";
 import ChatMessage from "./components/ChatMessage";
 import ChatInput from "./components/ChatInput";
 import WelcomeScreen from "./components/WelcomeScreen";
-import type { Conversation, Message } from "./types/chat";
-
-const STORAGE_KEY = "neura_conversations";
-
-function createConversation(): Conversation {
-  return {
-    id: crypto.randomUUID(),
-    title: "New chat",
-    messages: [],
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-function createMessage(
-  role: Message["role"],
-  content: string
-): Message {
-  return {
-    id: crypto.randomUUID(),
-    role,
-    content,
-    createdAt: new Date().toISOString(),
-  };
-}
+import { useChatStore } from "./store/ChatStore";
+import { useState } from "react";
+import { useAutoScroll } from "./hooks/AutoScroll";
 
 export default function App() {
-  const [conversations, setConversations] = useState<Conversation[]>(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? (JSON.parse(stored) as Conversation[]) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [activeId, setActiveId] = useState<string | null>(
-    () => conversations[0]?.id ?? null
-  );
-
-  const [isLoading, setIsLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const conversations = useChatStore((state) => state.conversations);
+  const activeId = useChatStore((state) => state.activeId);
+  const isLoading = useChatStore((state) => state.isLoading);
+
+  const createConversation = useChatStore(
+    (state) => state.createConversation
+  );
+  const selectConversation = useChatStore(
+    (state) => state.selectConversation
+  );
+  const deleteConversation = useChatStore(
+    (state) => state.deleteConversation
+  );
+  const addUserMessage = useChatStore((state) => state.addUserMessage);
+  const addAssistantMessage = useChatStore(
+    (state) => state.addAssistantMessage
+  );
+  const setLoading = useChatStore((state) => state.setLoading);
 
   const activeConversation = conversations.find(
     (conversation) => conversation.id === activeId
@@ -52,96 +35,38 @@ export default function App() {
 
   const messages = activeConversation?.messages ?? [];
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
-  }, [conversations]);
-
-  const handleNewChat = () => {
-    const conversation = createConversation();
-
-    setConversations((previous) => [conversation, ...previous]);
-    setActiveId(conversation.id);
-    setSidebarOpen(false);
-  };
-
-  const handleDeleteChat = (id: string) => {
-    setConversations((previous) => {
-      const updated = previous.filter((item) => item.id !== id);
-
-      if (activeId === id) {
-        setActiveId(updated[0]?.id ?? null);
-      }
-
-      return updated;
-    });
-  };
+  const messagesContainerRef = useAutoScroll(messages);
 
   const handleSendMessage = async (content: string) => {
-    if (isLoading) return;
+    if (isLoading || !content.trim()) return;
 
-    let conversationId = activeId;
+    const conversationId = addUserMessage(content);
 
-    if (!conversationId || !activeConversation) {
-      const newConversation = createConversation();
-      conversationId = newConversation.id;
-
-      setConversations((previous) => [newConversation, ...previous]);
-      setActiveId(conversationId);
-    }
-
-    const userMessage = createMessage("user", content);
-
-    setConversations((previous) =>
-      previous.map((conversation) => {
-        if (conversation.id !== conversationId) return conversation;
-
-        return {
-          ...conversation,
-          title:
-            conversation.messages.length === 0
-              ? content.slice(0, 40) + (content.length > 40 ? "..." : "")
-              : conversation.title,
-          messages: [...conversation.messages, userMessage],
-          updatedAt: new Date().toISOString(),
-        };
-      })
-    );
-
-    setIsLoading(true);
+    setLoading(true);
 
     try {
-      // Temporary mock response. Replace with the real API integration.
+      // Temporary mock response. Replace with the backend API.
       await new Promise((resolve) => setTimeout(resolve, 800));
 
-      const assistantMessage = createMessage(
-        "assistant",
+      addAssistantMessage(
         `I'm Neura, your AI assistant.
 
-Your message was:
+You asked:
 
 > ${content}
 
-The frontend is working. We'll connect this conversation to our Gemini and LangGraph backend in the next integration phase.`
+Our next integration step will connect this conversation to Gemini through LangGraph.`,
+        conversationId
       );
-
-      setConversations((previous) =>
-        previous.map((conversation) =>
-          conversation.id === conversationId
-            ? {
-                ...conversation,
-                messages: [...conversation.messages, assistantMessage],
-                updatedAt: new Date().toISOString(),
-              }
-            : conversation
-        )
+    } catch (error) {
+      console.error("Failed to generate response:", error);
+      addAssistantMessage(
+        "Something went wrong while generating the response. Please try again.",
+        conversationId
       );
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
-
-  const handleSuggestion = (prompt: string) => {
-    void handleSendMessage(prompt);
   };
 
   return (
@@ -149,9 +74,15 @@ The frontend is working. We'll connect this conversation to our Gemini and LangG
       <Sidebar
         conversations={conversations}
         activeId={activeId}
-        onNewChat={handleNewChat}
-        onSelectChat={setActiveId}
-        onDeleteChat={handleDeleteChat}
+        onNewChat={() => {
+          createConversation();
+          setSidebarOpen(false);
+        }}
+        onSelectChat={(id) => {
+          selectConversation(id);
+          setSidebarOpen(false);
+        }}
+        onDeleteChat={deleteConversation}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
@@ -162,9 +93,12 @@ The frontend is working. We'll connect this conversation to our Gemini and LangG
           title={activeConversation?.title ?? "AI Assistant"}
         />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div
+          ref={messagesContainerRef}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+        >
           {messages.length === 0 ? (
-            <WelcomeScreen onSuggestion={handleSuggestion} />
+            <WelcomeScreen onSuggestion={handleSendMessage} />
           ) : (
             <div className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-4 py-8 sm:px-5">
               {messages.map((message) => (
@@ -174,9 +108,13 @@ The frontend is working. We'll connect this conversation to our Gemini and LangG
               {isLoading && (
                 <div className="flex items-center gap-3 pl-12 text-sm text-gray-400">
                   <div className="flex gap-1">
-                    <span className="size-1.5 animate-bounce rounded-full bg-violet-400" />
-                    <span className="size-1.5 animate-bounce rounded-full bg-violet-400 [animation-delay:150ms]" />
-                    <span className="size-1.5 animate-bounce rounded-full bg-violet-400 [animation-delay:300ms]" />
+                    {[0, 1, 2].map((item) => (
+                      <span
+                        key={item}
+                        className="size-1.5 animate-bounce rounded-full bg-violet-400"
+                        style={{ animationDelay: `${item * 150}ms` }}
+                      />
+                    ))}
                   </div>
                   Neura is thinking...
                 </div>
