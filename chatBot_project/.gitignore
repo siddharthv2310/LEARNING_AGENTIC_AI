@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+Backend.env
 
 # Python cache files
 __pycache__/
