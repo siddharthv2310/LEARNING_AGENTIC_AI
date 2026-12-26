@@ -4,7 +4,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import {rateLimit} from "express-rate-limit";
 import { env } from "./config/env.js";
-import { errorHandler } from "./middleware/error.middleware.js";
+import { errorHandler } from "./middleware/error_middleware.js";
 
 const app = express();
 
