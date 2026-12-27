@@ -18,21 +18,43 @@ model User {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
+  conversations Conversation[]
+
   @@map("users")
   @@schema("app")
 }
 
-model RefreshToken {
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+model Conversation {
   id        String   @id @default(uuid()) @db.Uuid
-  tokenHash String   @unique
+  title     String   @default("New chat") @db.VarChar(200)
+
   userId    String   @db.Uuid
-  expiresAt DateTime
-  revokedAt DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  messages  Message[]
+
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, updatedAt])
+  @@map("conversations")
+}
 
-  @@index([userId])
-  @@map("refresh_tokens")
-  @@schema("app")
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  role           MessageRole
+  content        String       @db.Text
+
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }
