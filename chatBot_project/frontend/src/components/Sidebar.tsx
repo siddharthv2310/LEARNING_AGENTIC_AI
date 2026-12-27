@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import type { Conversation } from "../types/chat";
 
+import LogoutButton from "./LogoutButton";
+
 interface SidebarProps {
   conversations: Conversation[];
   activeId: string | null;
@@ -40,9 +42,8 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-white/10 bg-[#171820] transition-transform duration-200 lg:static lg:translate-x-0 ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-white/10 bg-[#171820] transition-transform duration-200 lg:static lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         <div className="flex h-[72px] items-center justify-between px-5">
           <div className="flex items-center gap-3">
@@ -94,11 +95,10 @@ export default function Sidebar({
             {conversations.map((conversation) => (
               <div
                 key={conversation.id}
-                className={`group flex items-center gap-2 rounded-lg ${
-                  activeId === conversation.id
+                className={`group flex items-center gap-2 rounded-lg ${activeId === conversation.id
                     ? "bg-white/10 text-white"
                     : "text-gray-400 hover:bg-white/5 hover:text-white"
-                }`}
+                  }`}
               >
                 <button
                   onClick={() => {
@@ -129,6 +129,7 @@ export default function Sidebar({
             Settings
           </button>
 
+
           <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/5 p-3">
             <div className="grid size-9 place-items-center rounded-full bg-violet-600/30 text-sm font-semibold text-violet-300">
               U
@@ -137,6 +138,10 @@ export default function Sidebar({
               <p className="text-sm font-medium text-white">My Account</p>
               <p className="text-xs text-gray-500">Personal workspace</p>
             </div>
+          </div>
+
+          <div className="mt-3">
+            <LogoutButton />
           </div>
         </div>
       </aside>
