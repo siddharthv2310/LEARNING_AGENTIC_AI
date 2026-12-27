@@ -42,10 +42,10 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-white/10 bg-[#171820] transition-transform duration-200 lg:static lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-40 flex w-70 flex-col border-r border-white/10 bg-[#171820] transition-transform duration-200 lg:static lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
-        <div className="flex h-[72px] items-center justify-between px-5">
+        <div className="flex h-18 items-center justify-between px-5">
           <div className="flex items-center gap-3">
             <div className="grid size-9 place-items-center rounded-xl bg-violet-600">
               <Bot size={21} className="text-white" />
