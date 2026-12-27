@@ -9,6 +9,8 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/error_middleware.js";
 import authRoutes from "./routes/auth_routes.js";
 
+import conversationRoutes from "./routes/conversation_routes.js";
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -48,6 +50,7 @@ app.get("/api/health", (_req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/conversations", conversationRoutes);
 
 // Root route - only matches /
 app.get("/", (_req, res) => {
