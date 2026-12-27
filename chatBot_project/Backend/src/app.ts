@@ -10,6 +10,7 @@ import { errorHandler } from "./middleware/error_middleware.js";
 import authRoutes from "./routes/auth_routes.js";
 
 import conversationRoutes from "./routes/conversation_routes.js";
+import messageRoutes from "./routes/message_routes.js";
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.get("/api/health", (_req, res) => {
 // Authentication routes
 app.use("/api/auth", authRoutes);
 app.use("/api/conversations", conversationRoutes);
+app.use("/api/conversations", messageRoutes);
 
 // Root route - only matches /
 app.get("/", (_req, res) => {
